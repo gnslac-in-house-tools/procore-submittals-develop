@@ -286,11 +286,11 @@ return { estado: !f.comentario ? 'falta' : /attachment downloaded|^tbr\b/i.test(
 /* Estado de cada Submittal en el Excel. Solo se proponen celdas vacías de lo ya descargado. */
 var ANOTAR = 'Attachment downloaded';
 var ESTADOS = {
-sinfila: ['No row in Excel', 'There is nowhere to log them. Someone has to add the row.'],
 pegar: ['Downloaded, not logged yet', 'Their cell is empty. Paste the text, then connect the Excel file again to confirm.'],
 otro: ['Not logged: the cell says something else', 'This tool does not suggest changing what someone wrote.'],
 bajar: ['Not downloaded yet', 'Their cell is empty and they have not been fully downloaded in this session.'],
-hecho: ['Already logged', 'Excel says "Attachment downloaded" or "TBR".']
+hecho: ['Already logged', 'Excel says "Attachment downloaded" or "TBR".'],
+sinfila: ['No row in Excel', 'They are not in the Excel log. Check with your team whether they need a row.']
 };
 function estadoExcel(i, listo) { return { no: 'sinfila', otro: 'otro', hecho: 'hecho' }[i.log.estado] || (listo ? 'pegar' : 'bajar'); }
 function resumenExcel(items, listos) {
@@ -738,7 +738,7 @@ footer{display:flex;gap:8px;align-items:center;padding:0 0 0 6px}footer:has([ope
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.hueso{background:light-dark(#d3d8d5,#3b3e40);animation:pulso 2s ease-in-out infinite!important;animation-delay:calc(var(--n,0)*.14s - 2s)!important}}
 </style>
 <div class="p" role="dialog" aria-label="Submittal downloads">
-<header><span class="marca">${MARCA}</span><h1>Submittals <small>develop-6d59ca4</small></h1><a class="ayuda" href="https://gnslac-in-house-tools.github.io/procore-submittals-develop/#use" target="_blank" rel="noopener noreferrer">How it works</a><span class="gensler" role="img" aria-label="Gensler"></span><button class="x" id="cerrar" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"/></svg></button></header>
+<header><span class="marca">${MARCA}</span><h1>Submittals <small>develop-4b0b9c6</small></h1><a class="ayuda" href="https://gnslac-in-house-tools.github.io/procore-submittals-develop/#use" target="_blank" rel="noopener noreferrer">How it works</a><span class="gensler" role="img" aria-label="Gensler"></span><button class="x" id="cerrar" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"/></svg></button></header>
 <section class="luz"><div><div class="cifra"><span id="cifra">&ndash;</span><small id="unidad">pending</small></div><p class="datos" id="datos">Reading Procore</p></div>
 <div class="destino" id="destino" hidden><span id="ruta" role="status"></span><div class="cambio"><button id="cambiar" aria-haspopup="dialog" aria-expanded="false">Change</button><div class="menu" id="opdestino" role="dialog" aria-label="Where to save" hidden><b>Where to save</b><span class="elige" role="group" aria-label="Where to save"><button id="proyectos" aria-pressed="false">Project folders</button><button id="una" aria-pressed="false">One folder</button></span><button id="carpeta">Change folder</button><button id="cambialista">Change shortcuts</button><button id="olvida" hidden></button></div></div></div><input type="file" id="atajos" webkitdirectory aria-label="Folder with the project shortcuts" hidden><div class="barra" id="barra" hidden><i></i></div></section>
 <section class="guia" id="guia" aria-live="polite" hidden></section>
@@ -893,11 +893,11 @@ botones();
 function botones() {
 /* Sin pendientes no hay nada que configurar todavía, pero sí se puede buscar lo de otra persona. */
 var nada = !cargando && !items.length;
-var n = items.filter(function (i) { return sel[i.id]; }).length, v = visibles().filter(mio);
+var n = items.filter(function (i) { return sel[i.id]; }).length, v = visibles().filter(mio), enExcel = !$('pegar').hidden;
 $('bajar').textContent = n ? 'Download ' + n : 'Download';
 $('bajar').disabled = corriendo || !n || !!etapa();
-$('partido').hidden = corriendo || revisando; $('parar').hidden = !corriendo;
-$('revision').hidden = $('volver').hidden = $('continuar').hidden = !revisando; $('tabla').hidden = revisando; $('filtros').hidden = revisando || !!etapa() && !nada; $('reporte').hidden = corriendo || revisando || !reporte.length;
+$('partido').hidden = corriendo || revisando || enExcel; $('parar').hidden = !corriendo;
+$('revision').hidden = $('volver').hidden = $('continuar').hidden = !revisando; $('tabla').hidden = revisando || enExcel; $('filtros').hidden = revisando || enExcel || !!etapa() && !nada; $('reporte').hidden = corriendo || revisando || enExcel || !reporte.length;
 $('cambiar').disabled = corriendo || revisando; $('guia').hidden = !etapa() || corriendo || revisando || nada; $('destino').hidden = !!etapa();
 $('todos').disabled = $('excel').disabled = corriendo || !items.length; $('quien').disabled = corriendo || cargando;
 $('lista').hidden = !conLog || revisando; $('lista').disabled = $('vercuales').disabled = corriendo;
@@ -956,7 +956,7 @@ n.textContent = l.length; t.append(n, ' ' + ESTADOS[k][0]); d.append(t);
 d.appendChild(document.createElement('p')).textContent = ESTADOS[k][1];
 if (k === 'pegar') d.appendChild(pasosPegar(r.celdas));
 var tb = d.appendChild(document.createElement('table')).createTBody();
-l.forEach(function (i) { var tr = tb.insertRow(); celda(tr, i.log.celda || '\u2013', 'c n'); celda(tr, i.log.edificio || i.codigo, 'n'); celda(tr, i.numero, 'n'); celda(tr, i.titulo); celda(tr, detalle(k, i), 'g'); });
+l.forEach(function (i) { var tr = tb.insertRow(); celda(tr, i.log.celda || '\u2013', 'c n'); celda(tr, i.log.edificio || i.codigo, 'n'); celda(tr, i.numero, 'n'); celda(tr, i.titulo); celda(tr, detalle(k, i).replace(/ (\S{1,20})$/, '\u00a0$1'), 'g'); });
 caja.appendChild(d);
 });
 $('copiatabla').onclick = function () {
@@ -1040,7 +1040,7 @@ function guardarAjuste(k, v) { try { localStorage.setItem(k, v); } catch (e) { /
 function ponerModo(m) {
 destino.modo = m; if (!m) aMano = false;
 guardarAjuste(MODO, m); if (!m) guardarAjuste(MANO, '');
-cambio(false); pintarDestino();
+cambio(false); if (etapa() && !$('pegar').hidden) verLista(false); pintarDestino();
 }
 /* Las carpetas elegidas se recuerdan en este navegador. Con h la guarda, con null la olvida, sin h las lee todas. */
 function recordadas(clave, h) {
@@ -1095,15 +1095,20 @@ if (e.name !== 'AbortError') pintarDestino('Could not use that folder: ' + e.mes
 return false;
 }
 }
+/* La carpeta recordada pudo borrarse o moverse. Solo eso la olvida; otro error lo explica la revisión. */
+async function sigueAhi(h) {
+try { await h.keys().next(); return true; } catch (e) { return e.name !== 'NotFoundError'; }
+}
 async function descargar() {
 if (etapa()) return;
 /* Mientras el navegador pide permiso, otro clic no debe empezar una segunda descarga. */
 if (corriendo) return;
 corriendo = true; $('estado').textContent = '';
-var cola = items.filter(function (i) { return sel[i.id]; }), base = !modoDescargas && destino[destino.modo], puede = !base || await permitida(base);
+var cola = items.filter(function (i) { return sel[i.id]; }), base = !modoDescargas && destino[destino.modo], puede = !base || await permitida(base), esta = !base || !puede || await sigueAhi(base);
 /* Al permitir una carpeta, el navegador suele devolver todas. Si alguna falta, la revisión la pide con su propio botón. */
 if (puede && destino.modo === 'proyectos') for (var k = 0, vistas = {}; k < cola.length; k++) { var id = cola[k].proyecto; if (propias[id] && !vistas[id]) { vistas[id] = 1; await permitida(propias[id]); } }
 corriendo = false;
+if (!esta) { destino[destino.modo] = null; recordadas(destino.modo, null); pintarDestino('Could not find "' + base.name + '". It may have been moved, renamed or deleted.'); return; }
 if (!puede) { pintarDestino('The browser needs your permission to save in "' + base.name + '". Click Download again and choose Allow.'); return; }
 var op = { unir: $('unir').checked, imagenes: $('imagenes').checked, sufijo: sufijoSeguro($('sufijo').value) }, planes = [], sig = 0, hechos = 0, veces = {};
 opciones(false); corriendo = true; parar = false; pintar();
