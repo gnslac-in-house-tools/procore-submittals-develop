@@ -281,7 +281,7 @@ if (mismas.some(function (f) { return edificio(f) !== edificio(mismas[0]); })) m
 var iguales = mismas.filter(function (f) { return sinCeros(f.revision || '0') === rev; });
 var f = iguales.filter(function (x) { return plano(x.titulo) === tit; })[0] || iguales[0];
 if (!f) return { estado: 'no', texto: mismas.length ? 'No row for this revision; Excel has ' + (mismas[0].revision || '0') : 'No row' };
-return { estado: !f.comentario ? 'falta' : /attachment downloaded/i.test(f.comentario) ? 'hecho' : 'otro', texto: f.comentario || 'No comment', responsable: f.responsable, fila: f.fila, celda: f.celda, edificio: f.edificio, numero: f.numero, revision: f.revision || '0' };
+return { estado: !f.comentario ? 'falta' : /attachment downloaded|^tbr\b/i.test(f.comentario) ? 'hecho' : 'otro', texto: f.comentario || 'No comment', responsable: f.responsable, fila: f.fila, celda: f.celda, edificio: f.edificio, numero: f.numero, revision: f.revision || '0' };
 }
 /* Estado de cada Submittal en el Excel. Solo se proponen celdas vacías de lo ya descargado. */
 var ANOTAR = 'Attachment downloaded';
@@ -290,7 +290,7 @@ sinfila: ['No row in Excel', 'There is nowhere to log them. Someone has to add t
 pegar: ['Downloaded, not logged yet', 'Their cell is empty. Paste the text, then connect the Excel file again to confirm.'],
 otro: ['Not logged: the cell says something else', 'This tool does not suggest changing what someone wrote.'],
 bajar: ['Not downloaded yet', 'Their cell is empty and they have not been fully downloaded in this session.'],
-hecho: ['Already logged', 'Excel says "Attachment downloaded".']
+hecho: ['Already logged', 'Excel says "Attachment downloaded" or "TBR".']
 };
 function estadoExcel(i, listo) { return { no: 'sinfila', otro: 'otro', hecho: 'hecho' }[i.log.estado] || (listo ? 'pegar' : 'bajar'); }
 function resumenExcel(items, listos) {
@@ -738,7 +738,7 @@ footer{display:flex;gap:8px;align-items:center;padding:0 0 0 6px}footer:has([ope
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.hueso{background:light-dark(#d3d8d5,#3b3e40);animation:pulso 2s ease-in-out infinite!important;animation-delay:calc(var(--n,0)*.14s - 2s)!important}}
 </style>
 <div class="p" role="dialog" aria-label="Submittal downloads">
-<header><span class="marca">${MARCA}</span><h1>Submittals <small>develop-8e74796</small></h1><a class="ayuda" href="https://gnslac-in-house-tools.github.io/procore-submittals-develop/#use" target="_blank" rel="noopener noreferrer">How it works</a><span class="gensler" role="img" aria-label="Gensler"></span><button class="x" id="cerrar" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"/></svg></button></header>
+<header><span class="marca">${MARCA}</span><h1>Submittals <small>develop-6d59ca4</small></h1><a class="ayuda" href="https://gnslac-in-house-tools.github.io/procore-submittals-develop/#use" target="_blank" rel="noopener noreferrer">How it works</a><span class="gensler" role="img" aria-label="Gensler"></span><button class="x" id="cerrar" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"/></svg></button></header>
 <section class="luz"><div><div class="cifra"><span id="cifra">&ndash;</span><small id="unidad">pending</small></div><p class="datos" id="datos">Reading Procore</p></div>
 <div class="destino" id="destino" hidden><span id="ruta" role="status"></span><div class="cambio"><button id="cambiar" aria-haspopup="dialog" aria-expanded="false">Change</button><div class="menu" id="opdestino" role="dialog" aria-label="Where to save" hidden><b>Where to save</b><span class="elige" role="group" aria-label="Where to save"><button id="proyectos" aria-pressed="false">Project folders</button><button id="una" aria-pressed="false">One folder</button></span><button id="carpeta">Change folder</button><button id="cambialista">Change shortcuts</button><button id="olvida" hidden></button></div></div></div><input type="file" id="atajos" webkitdirectory aria-label="Folder with the project shortcuts" hidden><div class="barra" id="barra" hidden><i></i></div></section>
 <section class="guia" id="guia" aria-live="polite" hidden></section>
