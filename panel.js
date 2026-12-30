@@ -296,10 +296,13 @@ function estadoExcel(i, listo) { return { no: 'sinfila', otro: 'otro', hecho: 'h
 function resumenExcel(items, listos) {
 var g = { sinfila: [], pegar: [], otro: [], bajar: [], hecho: [] }, celdas = [];
 items.forEach(function (i) { g[estadoExcel(i, listos[i.id])].push(i); });
-/* Excel acepta hasta 255 caracteres en el Cuadro de nombres. */
+/* El Cuadro de nombres acepta 255 caracteres, pero Excel los cuenta en su formato largo (L80 es R80C12).
+Si se pasa, corta la lista: «R80» queda como toda la fila 80 y el pegado escribiría encima de ella. */
+var largo = 0;
 g.pegar.sort(function (a, b) { return a.log.fila - b.log.fila; }).forEach(function (i) {
 var u = celdas.length - 1;
-if (u >= 0 && (celdas[u] + ',' + i.log.celda).length <= 250) celdas[u] += ',' + i.log.celda; else celdas.push(i.log.celda);
+var n = i.log.celda.replace(/^[A-Z]+/, function (c) { return 'R' + c.split('').reduce(function (s, l) { return s * 26 + l.charCodeAt(0) - 64; }, 0) + 'C'; }).length + 1;
+if (u >= 0 && largo + n <= 250) { celdas[u] += ',' + i.log.celda; largo += n; } else { celdas.push(i.log.celda); largo = n; }
 });
 return { grupos: g, celdas: celdas };
 }
@@ -738,7 +741,7 @@ footer{display:flex;gap:8px;align-items:center;padding:0 0 0 6px}footer:has([ope
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.hueso{background:light-dark(#d3d8d5,#3b3e40);animation:pulso 2s ease-in-out infinite!important;animation-delay:calc(var(--n,0)*.14s - 2s)!important}}
 </style>
 <div class="p" role="dialog" aria-label="Submittal downloads">
-<header><span class="marca">${MARCA}</span><h1>Submittals <small>develop-4b0b9c6</small></h1><a class="ayuda" href="https://gnslac-in-house-tools.github.io/procore-submittals-develop/#use" target="_blank" rel="noopener noreferrer">How it works</a><span class="gensler" role="img" aria-label="Gensler"></span><button class="x" id="cerrar" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"/></svg></button></header>
+<header><span class="marca">${MARCA}</span><h1>Submittals <small>develop-a0faeb8</small></h1><a class="ayuda" href="https://gnslac-in-house-tools.github.io/procore-submittals-develop/#use" target="_blank" rel="noopener noreferrer">How it works</a><span class="gensler" role="img" aria-label="Gensler"></span><button class="x" id="cerrar" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m3 3 10 10M13 3 3 13"/></svg></button></header>
 <section class="luz"><div><div class="cifra"><span id="cifra">&ndash;</span><small id="unidad">pending</small></div><p class="datos" id="datos">Reading Procore</p></div>
 <div class="destino" id="destino" hidden><span id="ruta" role="status"></span><div class="cambio"><button id="cambiar" aria-haspopup="dialog" aria-expanded="false">Change</button><div class="menu" id="opdestino" role="dialog" aria-label="Where to save" hidden><b>Where to save</b><span class="elige" role="group" aria-label="Where to save"><button id="proyectos" aria-pressed="false">Project folders</button><button id="una" aria-pressed="false">One folder</button></span><button id="carpeta">Change folder</button><button id="cambialista">Change shortcuts</button><button id="olvida" hidden></button></div></div></div><input type="file" id="atajos" webkitdirectory aria-label="Folder with the project shortcuts" hidden><div class="barra" id="barra" hidden><i></i></div></section>
 <section class="guia" id="guia" aria-live="polite" hidden></section>
@@ -973,7 +976,7 @@ return k === 'pegar' ? ANOTAR : i.log.texto;
 function pasosPegar(celdas) {
 var ol = document.createElement('ol'), a = document.createElement('li'), b = document.createElement('li');
 function boton(li, t, texto, aviso) { var x = document.createElement('button'); x.textContent = t; x.onclick = function () { copiar(texto, aviso); }; li.append(x); }
-a.append('Copy the cells, paste them into the Name Box in Excel, to the left of the formula bar, and press Enter.');
+a.append('Copy the cells. In the Excel desktop app, paste them into the Name Box, left of the formula bar, and press Enter.');
 celdas.forEach(function (g, k) { boton(a, celdas.length > 1 ? 'Copy cells, group ' + (k + 1) : 'Copy cells', g, 'Cells copied: ' + g); });
 b.append('Copy the text, press F2 in Excel, paste it and finish with Ctrl + Enter. It fills every cell.');
 boton(b, 'Copy text', ANOTAR, 'Text copied: ' + ANOTAR);
